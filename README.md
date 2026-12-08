@@ -1,5 +1,7 @@
 # Code & Config Flow Visualizer
 
+> **Live Demo:** https://abdullahahmad-0.github.io/code-visualiser/
+
 A client-side **Code & Configuration Flow Visualizer** built with **Svelte 5 + TypeScript + Rust (WebAssembly via `wasm-pack`) + Web Workers**. All parsing, graph layout, and execution tracing run locally in the browser with zero required backend server.
 
 ## Features
@@ -74,12 +76,24 @@ All runtime limits and defaults are centralized in `.env` and validated in `src/
 | Variable | Default | Description |
 | --- | --- | --- |
 | `VITE_APP_NAME` | `"Code & Config Flow Visualizer"` | Application title shown in header and document title |
+| `VITE_BASE_PATH` | `"/"` | Vite public base path (set automatically by GitHub Pages workflow, e.g. `"/code-visualiser/"`) |
 | `VITE_DEFAULT_LAYOUT_DIRECTION` | `"TB"` | Default graph layout direction (`TB` or `LR`) |
 | `VITE_MAX_TRACE_STEPS` | `500` | Maximum captured runtime execution frames before stopping |
 | `VITE_MAX_PROJECT_FILES` | `2000` | Maximum number of files analyzed in full-project mode |
 | `VITE_ENABLE_PYODIDE_TRACE` | `true` | Enables lazy-loaded Pyodide runtime tracing for Python |
 | `VITE_WORKER_TIMEOUT_MS` | `15000` | Timeout in milliseconds for Web Worker requests |
 | `VITE_PYODIDE_INDEX_URL` | `"https://cdn.jsdelivr.net/pyodide/v0.27.4/full/"` | Base URL used when loading Pyodide inside the Python trace worker |
+
+## Deployment (GitHub Pages)
+
+This repository includes an automated GitHub Actions workflow at [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) that compiles the Rust/WASM crate, runs `cargo test` and `npm run check`, builds the Vite bundle with the repository base path, and publishes `dist/` to GitHub Pages.
+
+To enable it on GitHub:
+
+1. Push your changes to the `main` branch.
+2. Open your repository **Settings → Pages**.
+3. Under **Build and deployment → Source**, select **GitHub Actions**.
+4. After the **Deploy to GitHub Pages** workflow finishes, your site will be live at https://abdullahahmad-0.github.io/code-visualiser/.
 
 ## Project Structure
 
@@ -95,6 +109,54 @@ src/
 ├── stores/       # Reactive Svelte stores for workspace files, frames, playback, and extensions
 └── components/   # TopBar, Sidebar, CodeViewer, GraphCanvas, ScopeNodeCard, Scrubber, Modals
 ```
+
+## Contributing
+
+Contributions are welcome! Whether you are fixing a parser edge case, improving the DAG layout, adding UI polish, or building a new language/config extension, please follow the workflow below.
+
+### Development Workflow
+
+1. **Fork** the repository and create a feature branch from `main`:
+   ```bash
+   git checkout -b feat/your-feature-name
+   ```
+2. **Install dependencies & set up `.env`:**
+   ```bash
+   npm install
+   cp .env.example .env
+   npm run build:wasm
+   ```
+3. **Make your changes** while following the project conventions below.
+4. **Run all verification checks** before committing:
+   ```bash
+   cargo test --manifest-path src/wasm/Cargo.toml
+   npm run check
+   npm run build
+   ```
+5. **Commit** with clear, descriptive messages and open a **Pull Request** against `main`.
+
+### Adding a New Extension
+
+Extensions are modular and configured centrally:
+
+1. Add the extension metadata, priority, supported modes, and file patterns in `src/config/extensions.config.ts`.
+2. Create `src/extensions/<your-ext>.extension.ts` using `defineConfigBackedExtension(...)` from `src/extensions/base-extension.ts`.
+3. Reuse shared helpers from `src/utils/` (`createScopeNode`, `createVariableRow`, `createCallEdge`, `buildHierarchyGraph`, `matchesFilePattern`) so every extension outputs normalized `AnalysisResultIR`.
+4. Register the extension inside `createDefaultExtensionRegistry()` in `src/extensions/index.ts`.
+
+### Coding Standards
+
+- **No hardcoded tokens or limits:** Put colors/typography in `src/config/theme.config.ts`, layout numbers in `src/config/layout.config.ts`, and runtime limits/env settings in `.env.example` + `src/config/app.config.ts`.
+- **Keep components focused:** Keep Svelte components (`src/components/`) focused on UI; place parsing, tracing, and orchestration in `src/extensions/`, `src/workers/`, `src/services/`, and `src/wasm/`.
+- **Avoid duplicating logic:** Use the shared `GraphIR` builders, file matchers, and tree walkers in `src/utils/`.
+- **Add tests for Rust/WASM changes:** Add unit tests in `src/wasm/src/lib.rs` whenever modifying scanners, parsers, or layout logic.
+
+### Reporting Bugs & Feature Requests
+
+Open a GitHub Issue and include:
+- A minimal code/config snippet (or project structure) that reproduces the issue
+- The active mode (`Single File` or `Full Project`) and enabled extensions
+- Expected vs. actual graph nodes, edges, or diagnostics
 
 ## License
 
