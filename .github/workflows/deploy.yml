@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup GitHub Pages
         id: pages
@@ -37,9 +37,9 @@ jobs:
           workspaces: src/wasm
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
 
       - name: Install npm dependencies
@@ -48,13 +48,16 @@ jobs:
       - name: Run Rust unit tests
         run: cargo test --manifest-path src/wasm/Cargo.toml
 
+      - name: Build Rust/WASM package
+        run: npm run build:wasm
+
       - name: Run Svelte and TypeScript checks
         run: npm run check
 
-      - name: Build WASM and production bundle
+      - name: Build production Vite bundle
         env:
           VITE_BASE_PATH: ${{ steps.pages.outputs.base_path || format('/{0}/', github.event.repository.name) }}
-        run: npm run build
+        run: npx vite build
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
