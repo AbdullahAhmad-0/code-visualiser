@@ -1,0 +1,27 @@
+{
+  "name": "code-visualiser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run build:wasm && vite build",
+    "build:wasm": "wasm-pack build src/wasm --target web --out-dir pkg",
+    "preview": "vite preview",
+    "check": "svelte-check --tsconfig ./tsconfig.json && tsc --noEmit"
+  },
+  "dependencies": {
+    "acorn": "^8.19.0",
+    "astring": "^1.9.0",
+    "smol-toml": "^1.9.1",
+    "yaml": "^2.8.1"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
+    "typescript": "^5.8.3",
+    "vite": "^8.4.2",
+    "wasm-pack": "^0.15.1"
+  }
+}
